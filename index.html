@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>POS & Pedidos — RetailSystem</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0ede8;
+  --surface:#e8e4de;
+  --card:#ffffff;
+  --border:#d4cfc8;
+  --border2:#c8c2ba;
+  --ink:#1a1714;
+  --muted:#7a7168;
+  --muted2:#a09890;
+  --blue:#1d4ed8;
+  --blue-light:#dbeafe;
+  --green:#15803d;
+  --green-light:#dcfce7;
+  --orange:#c2410c;
+  --orange-light:#ffedd5;
+  --yellow:#a16207;
+  --yellow-light:#fef9c3;
+  --red:#b91c1c;
+  --red-light:#fee2e2;
+  --purple:#6d28d9;
+  --purple-light:#ede9fe;
+  --teal:#0f766e;
+  --teal-light:#ccfbf1;
+  --font:'Outfit',sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--ink)}
+button{cursor:pointer;font-family:var(--font)}
+input,select,textarea{font-family:var(--font)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:10px}
+
+/* ── APP ── */
+#app{display:flex;flex-direction:column;height:100vh}
+
+/* ── TOPBAR ── */
+#topbar{
+  background:var(--ink);color:#f0ede8;
+  padding:0 32px;height:58px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.logo{font-weight:900;font-size:18px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:#f97316}
+.top-right{display:flex;align-items:center;gap:20px}
+.top-date{font-size:12px;color:rgba(240,237,232,.5);font-family:var(--mono)}
+.top-user{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.top-avatar{width:30px;height:30px;border-radius:50%;background:#f97316;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff}
+
+/* ── TABS ── */
+#tabs{
+  background:var(--surface);border-bottom:2px solid var(--border);
+  display:flex;gap:0;flex-shrink:0;padding:0 32px;
+}
+.tab{
+  padding:14px 24px;font-size:13px;font-weight:600;
+  border:none;background:none;color:var(--muted);
+  border-bottom:2px solid transparent;margin-bottom:-2px;
+  transition:color .2s,border-color .2s;display:flex;align-items:center;gap:7px;
+}
+.tab:hover{color:var(--ink)}
+.tab.active{color:var(--ink);border-bottom-color:var(--ink)}
+.tab-badge{
+  background:var(--ink);color:var(--bg);border-radius:10px;
+  padding:1px 7px;font-size:10px;font-weight:800;
+}
+.tab.active .tab-badge{background:var(--orange);color:#fff}
+
+/* ── CONTENT ── */
+#content{flex:1;overflow:hidden;position:relative}
+.panel{display:none;height:100%;overflow-y:auto;padding:24px 32px}
+.panel.active{display:block}
+
+/* ── SECTION HEADER ── */
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:20px}
+.sec-title{font-size:22px;font-weight:800;letter-spacing:-.03em}
+.sec-sub{font-size:13px;color:var(--muted);margin-top:3px}
+
+/* ── STAT STRIP ── */
+.stat-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:24px}
+.stat-box{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:18px 20px;position:relative;overflow:hidden;
+  transition:box-shadow .2s;
+}
+.stat-box:hover{box-shadow:0 4px 20px rgba(26,23,20,.08)}
+.stat-box::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.stat-box.b-blue::before{background:var(--blue)}
+.stat-box.b-green::before{background:var(--green)}
+.stat-box.b-orange::before{background:var(--orange)}
+.stat-box.b-yellow::before{background:var(--yellow)}
+.stat-box.b-purple::before{background:var(--purple)}
+.stat-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
+.stat-val{font-size:26px;font-weight:800;font-family:var(--mono);letter-spacing:-.03em;line-height:1}
+.stat-note{font-size:11px;color:var(--muted);margin-top:5px}
+
+/* ── FILTERS BAR ── */
+.filters{
+  display:flex;gap:10px;align-items:center;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:14px 18px;margin-bottom:18px;flex-wrap:wrap;
+}
+.filter-group{display:flex;flex-direction:column;gap:4px}
+.filter-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.inp,.sel{
+  background:var(--surface);border:1.5px solid var(--border);
+  border-radius:8px;padding:7px 12px;color:var(--ink);
+  font-size:13px;font-family:var(--font);outline:none;
+  transition:border-color .2s;
+}
+.inp:focus,.sel:focus{border-color:var(--ink)}
+.filter-sep{width:1px;height:40px;background:var(--border);margin:0 4px;align-self:center}
+
+/* ── BUTTONS ── */
+.btn{border-radius:8px;padding:9px 18px;font-weight:700;font-size:13px;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{transform:translateY(-1px)}
+.btn-dark{background:var(--ink);color:var(--bg)}
+.btn-dark:hover{background:#2d2a26}
+.btn-outline{background:transparent;border:1.5px solid var(--border2);color:var(--ink)}
+.btn-outline:hover{border-color:var(--ink)}
+.btn-green{background:var(--green);color:#fff}
+.btn-red{background:var(--red);color:#fff}
+.btn-sm{padding:6px 12px;font-size:12px;border-radius:6px}
+
+/* ── TABLE ── */
+.tbl-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead tr{background:var(--surface);border-bottom:2px solid var(--border)}
+th{padding:11px 14px;text-align:left;font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+th.sort{cursor:pointer;user-select:none}
+th.sort:hover{color:var(--ink)}
+tbody tr{border-bottom:1px solid var(--border);transition:background .12s;cursor:pointer}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--surface)}
+tbody tr.row-selected{background:#dbeafe}
+td{padding:11px 14px;font-size:13px;vertical-align:middle}
+.td-mono{font-family:var(--mono);font-size:12px}
+.td-bold{font-weight:700}
+.td-muted{color:var(--muted);font-size:12px}
+
+/* ── BADGES ── */
+.bdg{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid transparent}
+.bdg::before{content:'';width:5px;height:5px;border-radius:50%;flex-shrink:0}
+/* estado */
+.bdg-entregado{background:var(--green-light);color:var(--green);border-color:#bbf7d0}.bdg-entregado::before{background:var(--green)}
+.bdg-transito{background:var(--blue-light);color:var(--blue);border-color:#bfdbfe}.bdg-transito::before{background:var(--blue)}
+.bdg-procesando{background:var(--yellow-light);color:var(--yellow);border-color:#fde68a}.bdg-procesando::before{background:var(--yellow)}
+.bdg-pendiente{background:var(--surface);color:var(--muted);border-color:var(--border2)}.bdg-pendiente::before{background:var(--muted2)}
+.bdg-cancelado{background:var(--red-light);color:var(--red);border-color:#fca5a5}.bdg-cancelado::before{background:var(--red)}
+/* canal */
+.bdg-online{background:var(--teal-light);color:var(--teal);border-color:#99f6e4}
+.bdg-fisica{background:var(--purple-light);color:var(--purple);border-color:#ddd6fe}
+/* stock */
+.bdg-ok{background:var(--green-light);color:var(--green);border-color:#bbf7d0}
+.bdg-low{background:var(--yellow-light);color:var(--yellow);border-color:#fde68a}
+.bdg-out{background:var(--red-light);color:var(--red);border-color:#fca5a5}
+
+/* ── MODAL ── */
+#modal-overlay{
+  display:none;position:fixed;inset:0;background:rgba(26,23,20,.5);
+  z-index:100;align-items:center;justify-content:center;backdrop-filter:blur(4px);
+}
+#modal-overlay.open{display:flex}
+#modal{
+  background:var(--card);border-radius:20px;width:720px;max-width:95vw;
+  max-height:90vh;overflow-y:auto;box-shadow:0 24px 80px rgba(26,23,20,.25);
+  animation:slideUp .25s ease;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.modal-header{
+  padding:24px 28px 0;display:flex;justify-content:space-between;align-items:center;
+  position:sticky;top:0;background:var(--card);padding-bottom:16px;
+  border-bottom:1px solid var(--border);z-index:1;
+}
+.modal-title{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.modal-close{background:var(--surface);border:none;border-radius:8px;width:34px;height:34px;font-size:18px;color:var(--muted);display:flex;align-items:center;justify-content:center;transition:background .2s}
+.modal-close:hover{background:var(--border);color:var(--ink)}
+.modal-body{padding:24px 28px}
+.form-grid{display:grid;gap:16px}
+.fg-2{grid-template-columns:1fr 1fr}
+.fg-3{grid-template-columns:1fr 1fr 1fr}
+.fg-4{grid-template-columns:1fr 1fr 1fr 1fr}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.field input,.field select,.field textarea{
+  background:var(--surface);border:1.5px solid var(--border);
+  border-radius:9px;padding:9px 13px;color:var(--ink);
+  font-size:14px;font-family:var(--font);outline:none;transition:border-color .2s;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--ink)}
+.field-full{grid-column:1/-1}
+.modal-footer{padding:0 28px 24px;display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+
+/* ── DETAIL MODAL ── */
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.detail-section{background:var(--surface);border-radius:12px;padding:18px}
+.detail-section-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:14px}
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}
+.detail-row:last-child{border-bottom:none}
+.detail-key{font-size:12px;color:var(--muted)}
+.detail-val{font-size:13px;font-weight:600;text-align:right}
+.timeline{display:flex;flex-direction:column;gap:0}
+.tl-item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;position:relative}
+.tl-item:not(:last-child)::after{content:'';position:absolute;left:11px;top:30px;bottom:0;width:2px;background:var(--border)}
+.tl-dot{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;border:2px solid var(--border);background:var(--card)}
+.tl-dot.done{background:var(--green);border-color:var(--green);color:#fff}
+.tl-dot.current{background:var(--blue);border-color:var(--blue);color:#fff}
+.tl-content{flex:1}
+.tl-label{font-size:13px;font-weight:600}
+.tl-date{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ── STOCK VIEW ── */
+.stock-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.stock-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:20px;transition:box-shadow .2s;
+}
+.stock-card:hover{box-shadow:0 4px 20px rgba(26,23,20,.08)}
+.stock-prod{font-size:14px;font-weight:700;margin-bottom:4px}
+.stock-cat{font-size:11px;color:var(--muted);margin-bottom:14px}
+.stock-nums{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.stock-num-box{background:var(--surface);border-radius:8px;padding:10px;text-align:center}
+.stock-num-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:4px}
+.stock-num-val{font-size:20px;font-weight:800;font-family:var(--mono)}
+.stock-bar-wrap{height:6px;background:var(--surface);border-radius:4px;overflow:hidden;margin-bottom:8px}
+.stock-bar{height:100%;border-radius:4px;transition:width .5s}
+.stock-footer{display:flex;justify-content:space-between;align-items:center}
+
+/* ── CHART ── */
+.chart-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px}
+.chart-title{font-size:14px;font-weight:700;margin-bottom:4px}
+.chart-sub{font-size:12px;color:var(--muted);margin-bottom:20px}
+.bar-chart{display:flex;align-items:flex-end;gap:8px;height:120px}
+.bc-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%}
+.bc-bars{flex:1;width:100%;display:flex;gap:3px;align-items:flex-end}
+.bc-bar{flex:1;border-radius:3px 3px 0 0;transition:opacity .2s;cursor:pointer}
+.bc-bar:hover{opacity:.75}
+.bc-lbl{font-size:10px;color:var(--muted);font-weight:600;white-space:nowrap}
+
+/* ── CHANNEL DONUT SIMULATION ── */
+.channel-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.channel-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.channel-name{font-size:13px;font-weight:500;flex:1}
+.channel-bar-wrap{flex:2;height:8px;background:var(--surface);border-radius:4px;overflow:hidden}
+.channel-bar-fill{height:100%;border-radius:4px;transition:width .6s}
+.channel-pct{font-size:12px;font-weight:700;font-family:var(--mono);color:var(--muted);width:36px;text-align:right}
+
+/* ── EMPTY STATE ── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;color:var(--muted)}
+.empty-icon{font-size:48px;margin-bottom:12px;opacity:.4}
+.empty-text{font-size:14px;font-weight:500}
+
+/* ── TOAST ── */
+#toast{
+  position:fixed;bottom:28px;right:28px;z-index:200;
+  background:var(--ink);color:var(--bg);
+  border-radius:10px;padding:12px 20px;font-size:13px;font-weight:600;
+  display:flex;align-items:center;gap:8px;
+  transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none;
+}
+#toast.show{transform:translateY(0);opacity:1}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn .3s ease forwards}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .stat-strip{grid-template-columns:repeat(3,1fr)}
+  .fg-3,.fg-4{grid-template-columns:1fr 1fr}
+  .stock-grid{grid-template-columns:1fr 1fr}
+  .detail-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="logo">
+      <div class="logo-dot"></div>
+      RetailSystem <span style="font-weight:300;opacity:.4;margin:0 4px">/</span>
+      <span style="font-weight:400;opacity:.7;font-size:15px">POS & Pedidos</span>
+    </div>
+    <div class="top-right">
+      <div class="top-date" id="top-date"></div>
+      <div class="top-user">
+        <div class="top-avatar">AD</div>
+        Admin
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div id="tabs">
+    <button class="tab active" data-panel="pedidos">📋 Pedidos <span class="tab-badge" id="badge-pedidos">0</span></button>
+    <button class="tab" data-panel="stock">📦 Stock & Inventario <span class="tab-badge" id="badge-stock">0</span></button>
+    <button class="tab" data-panel="analytics">📊 Análisis por Canal</button>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+
+    <!-- ══ PEDIDOS ══ -->
+    <div class="panel active" id="panel-pedidos">
+      <!-- Stats -->
+      <div class="stat-strip" id="stats-pedidos"></div>
+
+      <!-- Filters -->
+      <div class="filters">
+        <div class="filter-group">
+          <span class="filter-lbl">Buscar</span>
+          <input class="inp" id="f-search" placeholder="Cliente, producto, ID…" style="width:200px"/>
+        </div>
+        <div class="filter-sep"></div>
+        <div class="filter-group">
+          <span class="filter-lbl">Estado</span>
+          <select class="sel" id="f-estado">
+            <option value="">Todos</option>
+            <option>Pendiente</option><option>Procesando</option>
+            <option>En tránsito</option><option>Entregado</option><option>Cancelado</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <span class="filter-lbl">Canal</span>
+          <select class="sel" id="f-canal">
+            <option value="">Todos</option>
+            <option>En línea</option><option>Física</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <span class="filter-lbl">Sucursal / Lugar</span>
+          <select class="sel" id="f-lugar">
+            <option value="">Todos</option>
+            <option>Tienda Centro</option><option>Tienda Norte</option>
+            <option>Tienda Sur</option><option>E-commerce Web</option><option>App Móvil</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <span class="filter-lbl">Categoría</span>
+          <select class="sel" id="f-cat">
+            <option value="">Todas</option>
+            <option>Electrónica</option><option>Electrodomésticos</option>
+            <option>Cómputo</option><option>Accesorios</option><option>Telefonía</option>
+          </select>
+        </div>
+        <div class="filter-sep"></div>
+        <button class="btn btn-outline btn-sm" onclick="clearFilters()">✕ Limpiar</button>
+        <button class="btn btn-dark" style="margin-left:auto" onclick="openModal()">＋ Nuevo pedido</button>
+      </div>
+
+      <!-- Table -->
+      <div class="sec-head">
+        <div>
+          <div class="sec-title">Todos los pedidos</div>
+          <div class="sec-sub" id="pedidos-count"></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline btn-sm" onclick="exportCSV()">⬇ Exportar CSV</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th class="sort" onclick="sortBy('id')"># Pedido ↕</th>
+            <th>Cliente</th>
+            <th>Producto</th>
+            <th>Categoría</th>
+            <th class="sort" onclick="sortBy('cantidad')">Cant. ↕</th>
+            <th class="sort" onclick="sortBy('total')">Total ↕</th>
+            <th>Canal</th>
+            <th>Lugar de venta</th>
+            <th>Estado</th>
+            <th class="sort" onclick="sortBy('fecha')">Fecha ↕</th>
+            <th>Acciones</th>
+          </tr></thead>
+          <tbody id="pedidos-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ STOCK ══ -->
+    <div class="panel" id="panel-stock">
+      <div class="sec-head">
+        <div>
+          <div class="sec-title">Stock & Inventario</div>
+          <div class="sec-sub">Niveles de stock por producto y canal de origen</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select class="sel" id="stock-cat-filter" onchange="renderStock()">
+            <option value="">Todas las categorías</option>
+            <option>Electrónica</option><option>Electrodomésticos</option>
+            <option>Cómputo</option><option>Accesorios</option><option>Telefonía</option>
+          </select>
+          <button class="btn btn-dark" onclick="openStockModal()">＋ Ajustar stock</button>
+        </div>
+      </div>
+
+      <!-- Stock stats -->
+      <div class="stat-strip" id="stats-stock" style="grid-template-columns:repeat(4,1fr)"></div>
+
+      <!-- Stock cards -->
+      <div class="stock-grid" id="stock-grid"></div>
+    </div>
+
+    <!-- ══ ANALYTICS ══ -->
+    <div class="panel" id="panel-analytics">
+      <div class="sec-head">
+        <div>
+          <div class="sec-title">Análisis por Canal y Lugar</div>
+          <div class="sec-sub">Distribución de ventas por canal (en línea / física) y sucursal</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+        <!-- Por canal -->
+        <div class="chart-wrap">
+          <div class="chart-title">Ventas por canal de venta</div>
+          <div class="chart-sub">Porcentaje del total de pedidos</div>
+          <div id="canal-chart"></div>
+        </div>
+        <!-- Por lugar -->
+        <div class="chart-wrap">
+          <div class="chart-title">Pedidos por lugar de venta</div>
+          <div class="chart-sub">Distribución por sucursal / plataforma</div>
+          <div id="lugar-chart"></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <!-- Por categoría -->
+        <div class="chart-wrap">
+          <div class="chart-title">Ingresos por categoría de producto</div>
+          <div class="chart-sub" id="cat-chart-sub"></div>
+          <div class="bar-chart" id="cat-chart"></div>
+        </div>
+        <!-- Por estado -->
+        <div class="chart-wrap">
+          <div class="chart-title">Distribución por estado de pedido</div>
+          <div class="chart-sub">Conteo total de pedidos</div>
+          <div id="estado-chart"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /app -->
+
+<!-- MODAL PEDIDO -->
+<div id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div id="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Nuevo pedido</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════════
+const ESTADOS=["Pendiente","Procesando","En tránsito","Entregado","Cancelado"];
+const CANALES=["En línea","Física"];
+const LUGARES=["Tienda Centro","Tienda Norte","Tienda Sur","E-commerce Web","App Móvil"];
+const CATS=["Electrónica","Electrodomésticos","Cómputo","Accesorios","Telefonía"];
+
+const ESTADO_CLS={
+  "Pendiente":"bdg-pendiente","Procesando":"bdg-procesando",
+  "En tránsito":"bdg-transito","Entregado":"bdg-entregado","Cancelado":"bdg-cancelado"
+};
+const CANAL_CLS={"En línea":"bdg-online","Física":"bdg-fisica"};
+const CANAL_ICON={"En línea":"🌐","Física":"🏪"};
+
+let pedidos=[
+  {id:"PED-001",cliente:"Ana García",producto:"iPhone 15 Pro",categoria:"Telefonía",cantidad:1,precio:24500,canal:"En línea",lugar:"E-commerce Web",estado:"Entregado",fecha:"2026-02-20"},
+  {id:"PED-002",cliente:"Miguel Torres",producto:"MacBook Air M3",categoria:"Cómputo",cantidad:2,precio:35000,canal:"Física",lugar:"Tienda Centro",estado:"En tránsito",fecha:"2026-02-25"},
+  {id:"PED-003",cliente:"Carlos Mendoza",producto:"AirPods Pro",categoria:"Accesorios",cantidad:1,precio:4200,canal:"En línea",lugar:"App Móvil",estado:"Procesando",fecha:"2026-02-27"},
+  {id:"PED-004",cliente:"Sofía Ruiz",producto:"Smart Watch Ultra",categoria:"Electrónica",cantidad:1,precio:9800,canal:"Física",lugar:"Tienda Norte",estado:"Pendiente",fecha:"2026-02-28"},
+  {id:"PED-005",cliente:"Empresa ABC",producto:"Monitor 4K",categoria:"Cómputo",cantidad:3,precio:6300,canal:"En línea",lugar:"E-commerce Web",estado:"Entregado",fecha:"2026-02-18"},
+  {id:"PED-006",cliente:"Laura Díaz",producto:'Smart TV 55"',categoria:"Electrónica",cantidad:1,precio:12800,canal:"Física",lugar:"Tienda Sur",estado:"Entregado",fecha:"2026-02-15"},
+  {id:"PED-007",cliente:"Roberto Jiménez",producto:"Refrigerador DoubleDoor",categoria:"Electrodomésticos",cantidad:1,precio:18500,canal:"Física",lugar:"Tienda Centro",estado:"En tránsito",fecha:"2026-02-26"},
+  {id:"PED-008",cliente:"Tech Solutions",producto:"Laptop Pro 15",categoria:"Cómputo",cantidad:5,precio:22000,canal:"En línea",lugar:"E-commerce Web",estado:"Procesando",fecha:"2026-02-24"},
+  {id:"PED-009",cliente:"Claudia Vera",producto:"Samsung Galaxy S25",categoria:"Telefonía",cantidad:2,precio:14500,canal:"Física",lugar:"Tienda Norte",estado:"Entregado",fecha:"2026-02-22"},
+  {id:"PED-010",cliente:"Pedro Salinas",producto:"Lavadora Automática",categoria:"Electrodomésticos",cantidad:1,precio:9200,canal:"En línea",lugar:"App Móvil",estado:"Cancelado",fecha:"2026-02-21"},
+  {id:"PED-011",cliente:"Marta López",producto:"Audífonos Sony XM5",categoria:"Accesorios",cantidad:3,precio:5800,canal:"En línea",lugar:"E-commerce Web",estado:"Pendiente",fecha:"2026-03-01"},
+  {id:"PED-012",cliente:"Industrias Norte",producto:"Impresora Láser A3",categoria:"Cómputo",cantidad:2,precio:8900,canal:"Física",lugar:"Tienda Norte",estado:"Procesando",fecha:"2026-03-01"},
+];
+
+let stockData=[
+  {id:"SKU-001",nombre:"iPhone 15 Pro",categoria:"Telefonía",stockTotal:45,vendidoOnline:28,vendidoFisico:17,minimo:10,precio:24500},
+  {id:"SKU-002",nombre:"MacBook Air M3",categoria:"Cómputo",stockTotal:5,vendidoOnline:12,vendidoFisico:8,minimo:8,precio:35000},
+  {id:"SKU-003",nombre:"AirPods Pro",categoria:"Accesorios",stockTotal:120,vendidoOnline:65,vendidoFisico:40,minimo:20,precio:4200},
+  {id:"SKU-004",nombre:"Smart Watch Ultra",categoria:"Electrónica",stockTotal:0,vendidoOnline:10,vendidoFisico:15,minimo:5,precio:9800},
+  {id:"SKU-005",nombre:'Smart TV 55"',categoria:"Electrónica",stockTotal:8,vendidoOnline:5,vendidoFisico:18,minimo:6,precio:12800},
+  {id:"SKU-006",nombre:"Samsung Galaxy S25",categoria:"Telefonía",stockTotal:32,vendidoOnline:22,vendidoFisico:14,minimo:10,precio:14500},
+  {id:"SKU-007",nombre:"Refrigerador DoubleDoor",categoria:"Electrodomésticos",stockTotal:3,vendidoOnline:2,vendidoFisico:9,minimo:4,precio:18500},
+  {id:"SKU-008",nombre:"Laptop Pro 15",categoria:"Cómputo",stockTotal:18,vendidoOnline:20,vendidoFisico:6,minimo:5,precio:22000},
+  {id:"SKU-009",nombre:"Monitor 4K",categoria:"Cómputo",stockTotal:22,vendidoOnline:15,vendidoFisico:8,minimo:5,precio:6300},
+  {id:"SKU-010",nombre:"Lavadora Automática",categoria:"Electrodomésticos",stockTotal:7,vendidoOnline:4,vendidoFisico:12,minimo:3,precio:9200},
+  {id:"SKU-011",nombre:"Audífonos Sony XM5",categoria:"Accesorios",stockTotal:41,vendidoOnline:30,vendidoFisico:10,minimo:8,precio:5800},
+  {id:"SKU-012",nombre:"Impresora Láser A3",categoria:"Cómputo",stockTotal:6,vendidoOnline:3,vendidoFisico:5,minimo:3,precio:8900},
+];
+
+// ══════════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════════
+const fmt=n=>new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN",maximumFractionDigits:0}).format(n);
+const fmtK=n=>n>=1000000?`$${(n/1000000).toFixed(1)}M`:n>=1000?`$${(n/1000).toFixed(0)}K`:`$${n}`;
+let sortField=null,sortDir=1;
+let editId=null;
+
+function nextId(){
+  const nums=pedidos.map(p=>parseInt(p.id.split("-")[1])).sort((a,b)=>b-a);
+  return `PED-${String((nums[0]||0)+1).padStart("003".length,"0")}`;
+}
+
+function stockStatus(s){
+  if(s===0)return{cls:"bdg-out",label:"Sin stock"};
+  if(s<=5)return{cls:"bdg-low",label:"Stock bajo"};
+  return{cls:"bdg-ok",label:"Disponible"};
+}
+
+function toast(msg,icon="✓"){
+  const t=document.getElementById("toast");
+  t.innerHTML=`<span style="font-size:16px">${icon}</span> ${msg}`;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),3000);
+}
+
+// ══════════════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════════════
+document.querySelectorAll(".tab").forEach(t=>{
+  t.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    const p=document.getElementById(`panel-${t.dataset.panel}`);
+    p.classList.add("active");
+    if(t.dataset.panel==="stock") renderStock();
+    if(t.dataset.panel==="analytics") renderAnalytics();
+  });
+});
+
+// ══════════════════════════════════════════════════════
+// FILTERS
+// ══════════════════════════════════════════════════════
+["f-search","f-estado","f-canal","f-lugar","f-cat"].forEach(id=>{
+  document.getElementById(id)?.addEventListener("input",()=>renderPedidos());
+  document.getElementById(id)?.addEventListener("change",()=>renderPedidos());
+});
+
+function clearFilters(){
+  ["f-search","f-estado","f-canal","f-lugar","f-cat"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.value="";
+  });
+  renderPedidos();
+}
+
+function getFiltered(){
+  const s=document.getElementById("f-search").value.toLowerCase();
+  const est=document.getElementById("f-estado").value;
+  const can=document.getElementById("f-canal").value;
+  const lug=document.getElementById("f-lugar").value;
+  const cat=document.getElementById("f-cat").value;
+  let res=pedidos.filter(p=>{
+    if(s&&!`${p.id} ${p.cliente} ${p.producto}`.toLowerCase().includes(s))return false;
+    if(est&&p.estado!==est)return false;
+    if(can&&p.canal!==can)return false;
+    if(lug&&p.lugar!==lug)return false;
+    if(cat&&p.categoria!==cat)return false;
+    return true;
+  });
+  if(sortField){
+    res=[...res].sort((a,b)=>{
+      let av=a[sortField],bv=b[sortField];
+      if(sortField==="total")av=a.precio*a.cantidad,bv=b.precio*b.cantidad;
+      if(typeof av==="string")return av.localeCompare(bv)*sortDir;
+      return(av-bv)*sortDir;
+    });
+  }
+  return res;
+}
+
+function sortBy(field){
+  if(sortField===field)sortDir*=-1;
+  else{sortField=field;sortDir=1;}
+  renderPedidos();
+}
+
+// ══════════════════════════════════════════════════════
+// PEDIDOS RENDER
+// ══════════════════════════════════════════════════════
+function renderPedidos(){
+  const data=getFiltered();
+  document.getElementById("pedidos-count").textContent=`${data.length} pedido${data.length!==1?"s":""} encontrado${data.length!==1?"s":""}`;
+  document.getElementById("badge-pedidos").textContent=pedidos.length;
+
+  // Stats
+  const total=pedidos.reduce((s,p)=>s+p.precio*p.cantidad,0);
+  const online=pedidos.filter(p=>p.canal==="En línea");
+  const fisica=pedidos.filter(p=>p.canal==="Física");
+  const pendientes=pedidos.filter(p=>["Pendiente","Procesando","En tránsito"].includes(p.estado));
+  document.getElementById("stats-pedidos").innerHTML=`
+    <div class="stat-box b-blue"><div class="stat-lbl">Total pedidos</div><div class="stat-val">${pedidos.length}</div><div class="stat-note">Todos los registros</div></div>
+    <div class="stat-box b-green"><div class="stat-lbl">Ingresos totales</div><div class="stat-val" style="font-size:20px">${fmtK(total)}</div><div class="stat-note">Todos los canales</div></div>
+    <div class="stat-box b-orange"><div class="stat-lbl">En línea</div><div class="stat-val">${online.length}</div><div class="stat-note">${Math.round(online.length/pedidos.length*100)}% del total</div></div>
+    <div class="stat-box b-yellow"><div class="stat-lbl">Tienda física</div><div class="stat-val">${fisica.length}</div><div class="stat-note">${Math.round(fisica.length/pedidos.length*100)}% del total</div></div>
+    <div class="stat-box b-purple"><div class="stat-lbl">Activos</div><div class="stat-val">${pendientes.length}</div><div class="stat-note">Sin entregar aún</div></div>`;
+
+  // Table
+  if(data.length===0){
+    document.getElementById("pedidos-tbody").innerHTML=`<tr><td colspan="11"><div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">No se encontraron pedidos con los filtros aplicados</div></div></td></tr>`;
+    return;
+  }
+  document.getElementById("pedidos-tbody").innerHTML=data.map(p=>`
+    <tr onclick="openDetail('${p.id}')">
+      <td class="td-mono td-bold" style="color:var(--blue)">${p.id}</td>
+      <td class="td-bold">${p.cliente}</td>
+      <td class="td-muted">${p.producto}</td>
+      <td><span style="background:var(--surface);border-radius:6px;padding:2px 8px;font-size:11px;font-weight:600;color:var(--muted)">${p.categoria}</span></td>
+      <td class="td-mono" style="text-align:center">${p.cantidad}</td>
+      <td class="td-mono td-bold" style="color:var(--green)">${fmt(p.precio*p.cantidad)}</td>
+      <td><span class="bdg ${CANAL_CLS[p.canal]}">${CANAL_ICON[p.canal]} ${p.canal}</span></td>
+      <td style="font-size:12px;color:var(--muted)">📍 ${p.lugar}</td>
+      <td>
+        <select class="sel" style="padding:4px 8px;font-size:11px;font-weight:700;border-radius:6px;min-width:120px"
+          onchange="cambiarEstado('${p.id}',this.value);event.stopPropagation()" onclick="event.stopPropagation()">
+          ${ESTADOS.map(e=>`<option${e===p.estado?" selected":""}>${e}</option>`).join("")}
+        </select>
+      </td>
+      <td class="td-muted">${p.fecha}</td>
+      <td onclick="event.stopPropagation()" style="white-space:nowrap">
+        <button class="btn btn-outline btn-sm" onclick="openEdit('${p.id}')" title="Editar">✏</button>
+        <button class="btn btn-sm" style="background:var(--red-light);color:var(--red);border:1px solid #fca5a5;margin-left:4px" onclick="eliminar('${p.id}')" title="Eliminar">🗑</button>
+      </td>
+    </tr>`).join("");
+}
+
+function cambiarEstado(id,estado){
+  pedidos=pedidos.map(p=>p.id===id?{...p,estado}:p);
+  renderPedidos();
+  toast(`Estado actualizado a "${estado}"`,"✓");
+}
+
+function eliminar(id){
+  if(!confirm("¿Eliminar este pedido?"))return;
+  pedidos=pedidos.filter(p=>p.id!==id);
+  renderPedidos();
+  toast("Pedido eliminado","🗑");
+}
+
+// ══════════════════════════════════════════════════════
+// MODAL — NUEVO / EDITAR
+// ══════════════════════════════════════════════════════
+function openModal(id=null){
+  editId=id;
+  const ped=id?pedidos.find(p=>p.id===id):null;
+  document.getElementById("modal-title").textContent=id?"Editar pedido":"Nuevo pedido";
+  document.getElementById("modal-body").innerHTML=`
+    <div class="form-grid fg-2">
+      <div class="field"><label>Cliente *</label><input id="m-cliente" value="${ped?.cliente||""}" placeholder="Nombre completo"/></div>
+      <div class="field"><label>Producto *</label>
+        <select id="m-producto" onchange="autoFillPrecio()">
+          <option value="">Seleccionar producto…</option>
+          ${stockData.map(s=>`<option value="${s.nombre}" data-precio="${s.precio}" data-cat="${s.categoria}"${ped?.producto===s.nombre?" selected":""}>${s.nombre}</option>`).join("")}
+        </select>
+      </div>
+      <div class="field"><label>Categoría</label><input id="m-cat" value="${ped?.categoria||""}" placeholder="Auto-completa con producto"/></div>
+      <div class="field"><label>Precio unitario (MXN) *</label><input id="m-precio" type="number" value="${ped?.precio||""}" placeholder="0.00"/></div>
+      <div class="field"><label>Cantidad *</label><input id="m-qty" type="number" value="${ped?.cantidad||1}" min="1"/></div>
+      <div class="field"><label>Canal de venta *</label>
+        <select id="m-canal">
+          ${CANALES.map(c=>`<option${ped?.canal===c?" selected":""}>${c}</option>`).join("")}
+        </select>
+      </div>
+      <div class="field"><label>Lugar de venta *</label>
+        <select id="m-lugar">
+          ${LUGARES.map(l=>`<option${ped?.lugar===l?" selected":""}>${l}</option>`).join("")}
+        </select>
+      </div>
+      <div class="field"><label>Estado</label>
+        <select id="m-estado">
+          ${ESTADOS.map(e=>`<option${ped?.estado===e?" selected":""}>${e}</option>`).join("")}
+        </select>
+      </div>
+      <div class="field field-full"><label>Fecha</label><input id="m-fecha" type="date" value="${ped?.fecha||new Date().toISOString().split('T')[0]}"/></div>
+    </div>
+    <div id="m-total-preview" style="margin-top:16px;padding:14px 18px;background:var(--surface);border-radius:10px;font-size:14px;font-weight:700;color:var(--ink);display:flex;justify-content:space-between;align-items:center">
+      <span>Total estimado</span>
+      <span id="m-total-val" style="font-family:var(--mono);font-size:18px;color:var(--green)">—</span>
+    </div>`;
+  document.getElementById("modal-footer-content").innerHTML=`
+    <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-dark" onclick="guardarPedido()">${id?"💾 Guardar cambios":"＋ Crear pedido"}</button>`;
+  document.getElementById("m-precio").addEventListener("input",calcTotal);
+  document.getElementById("m-qty").addEventListener("input",calcTotal);
+  if(ped)calcTotal();
+  document.getElementById("modal-overlay").classList.add("open");
+}
+
+function autoFillPrecio(){
+  const sel=document.getElementById("m-producto");
+  const opt=sel.options[sel.selectedIndex];
+  if(opt.dataset.precio){
+    document.getElementById("m-precio").value=opt.dataset.precio;
+    document.getElementById("m-cat").value=opt.dataset.cat||"";
+    calcTotal();
+  }
+}
+
+function calcTotal(){
+  const p=parseFloat(document.getElementById("m-precio")?.value)||0;
+  const q=parseInt(document.getElementById("m-qty")?.value)||0;
+  const el=document.getElementById("m-total-val");
+  if(el)el.textContent=p&&q?fmt(p*q):"—";
+}
+
+function guardarPedido(){
+  const cliente=document.getElementById("m-cliente").value.trim();
+  const producto=document.getElementById("m-producto").value.trim();
+  const precio=parseFloat(document.getElementById("m-precio").value);
+  if(!cliente||!producto||!precio){toast("Completa los campos requeridos","⚠");return;}
+  const data={
+    cliente,producto,precio,
+    categoria:document.getElementById("m-cat").value||"General",
+    cantidad:parseInt(document.getElementById("m-qty").value)||1,
+    canal:document.getElementById("m-canal").value,
+    lugar:document.getElementById("m-lugar").value,
+    estado:document.getElementById("m-estado").value,
+    fecha:document.getElementById("m-fecha").value,
+  };
+  if(editId){
+    pedidos=pedidos.map(p=>p.id===editId?{...p,...data}:p);
+    toast("Pedido actualizado","💾");
+  }else{
+    pedidos.unshift({id:nextId(),...data});
+    toast("Pedido creado exitosamente","✓");
+  }
+  closeModal();
+  renderPedidos();
+}
+
+function openEdit(id){openModal(id)}
+
+// ══════════════════════════════════════════════════════
+// MODAL DETALLE
+// ══════════════════════════════════════════════════════
+function openDetail(id){
+  const p=pedidos.find(x=>x.id===id);
+  if(!p)return;
+  document.getElementById("modal-title").textContent=`Detalle — ${p.id}`;
+  const tlSteps=["Pendiente","Procesando","En tránsito","Entregado"];
+  const curIdx=tlSteps.indexOf(p.estado);
+  document.getElementById("modal-body").innerHTML=`
+    <div class="detail-grid">
+      <div>
+        <div class="detail-section">
+          <div class="detail-section-title">Información del pedido</div>
+          <div class="detail-row"><span class="detail-key">ID</span><span class="detail-val td-mono" style="color:var(--blue)">${p.id}</span></div>
+          <div class="detail-row"><span class="detail-key">Cliente</span><span class="detail-val">${p.cliente}</span></div>
+          <div class="detail-row"><span class="detail-key">Producto</span><span class="detail-val">${p.producto}</span></div>
+          <div class="detail-row"><span class="detail-key">Categoría</span><span class="detail-val">${p.categoria}</span></div>
+          <div class="detail-row"><span class="detail-key">Cantidad</span><span class="detail-val">${p.cantidad}</span></div>
+          <div class="detail-row"><span class="detail-key">Precio unitario</span><span class="detail-val">${fmt(p.precio)}</span></div>
+          <div class="detail-row"><span class="detail-key">Total</span><span class="detail-val" style="color:var(--green);font-size:16px">${fmt(p.precio*p.cantidad)}</span></div>
+        </div>
+        <div class="detail-section" style="margin-top:14px">
+          <div class="detail-section-title">Canal y ubicación</div>
+          <div class="detail-row"><span class="detail-key">Canal</span><span class="detail-val"><span class="bdg ${CANAL_CLS[p.canal]}">${CANAL_ICON[p.canal]} ${p.canal}</span></span></div>
+          <div class="detail-row"><span class="detail-key">Lugar de venta</span><span class="detail-val">📍 ${p.lugar}</span></div>
+          <div class="detail-row"><span class="detail-key">Fecha</span><span class="detail-val">${p.fecha}</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="detail-section">
+          <div class="detail-section-title">Seguimiento del pedido</div>
+          <div class="timeline">
+            ${tlSteps.map((step,i)=>`
+              <div class="tl-item">
+                <div class="tl-dot ${i<curIdx?"done":i===curIdx?"current":""}">${i<curIdx?"✓":i===curIdx?"●":""}</div>
+                <div class="tl-content">
+                  <div class="tl-label" style="color:${i<=curIdx?"var(--ink)":"var(--muted)"}">${step}</div>
+                  <div class="tl-date">${i<curIdx?"Completado":i===curIdx?"En proceso":"Pendiente"}</div>
+                </div>
+              </div>`).join("")}
+            ${p.estado==="Cancelado"?`<div class="tl-item"><div class="tl-dot" style="background:var(--red);border-color:var(--red);color:#fff">✕</div><div class="tl-content"><div class="tl-label" style="color:var(--red)">Cancelado</div><div class="tl-date">Pedido cancelado</div></div></div>`:""}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById("modal-footer-content").innerHTML=`
+    <button class="btn btn-outline" onclick="closeModal()">Cerrar</button>
+    <button class="btn btn-dark" onclick="closeModal();openEdit('${p.id}')">✏ Editar pedido</button>`;
+  document.getElementById("modal-overlay").classList.add("open");
+}
+
+function closeModal(){
+  document.getElementById("modal-overlay").classList.remove("open");
+  editId=null;
+}
+
+// Add footer to modal
+document.getElementById("modal").insertAdjacentHTML("beforeend",`<div class="modal-footer" id="modal-footer-content"></div>`);
+
+// ══════════════════════════════════════════════════════
+// STOCK
+// ══════════════════════════════════════════════════════
+function renderStock(){
+  const catF=document.getElementById("stock-cat-filter").value;
+  const data=catF?stockData.filter(s=>s.categoria===catF):stockData;
+  
+  const sinStock=data.filter(s=>s.stockTotal===0).length;
+  const bajo=data.filter(s=>s.stockTotal>0&&s.stockTotal<=s.minimo).length;
+  const totalUnits=data.reduce((s,x)=>s+x.stockTotal,0);
+  const totalVal=data.reduce((s,x)=>s+x.stockTotal*x.precio,0);
+  document.getElementById("badge-stock").textContent=sinStock+bajo;
+  document.getElementById("stats-stock").innerHTML=`
+    <div class="stat-box b-blue"><div class="stat-lbl">Productos</div><div class="stat-val">${data.length}</div><div class="stat-note">en catálogo</div></div>
+    <div class="stat-box b-green"><div class="stat-lbl">Unidades totales</div><div class="stat-val">${totalUnits}</div><div class="stat-note">en inventario</div></div>
+    <div class="stat-box b-yellow"><div class="stat-lbl">Stock bajo</div><div class="stat-val">${bajo}</div><div class="stat-note">requieren reposición</div></div>
+    <div class="stat-box b-orange"><div class="stat-lbl">Sin stock</div><div class="stat-val" style="color:var(--red)">${sinStock}</div><div class="stat-note">agotados</div></div>`;
+
+  document.getElementById("stock-grid").innerHTML=data.map(s=>{
+    const status=stockStatus(s.stockTotal);
+    const totalVendido=s.vendidoOnline+s.vendidoFisico;
+    const pctOnline=totalVendido?Math.round(s.vendidoOnline/totalVendido*100):0;
+    const pctFisico=totalVendido?Math.round(s.vendidoFisico/totalVendido*100):0;
+    const pctStock=s.stockTotal>0?Math.min(100,Math.round(s.stockTotal/(s.stockTotal+totalVendido)*100)):0;
+    const barColor=s.stockTotal===0?"var(--red)":s.stockTotal<=s.minimo?"var(--yellow)":"var(--green)";
+    return `
+    <div class="stock-card fade-in">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+        <div class="stock-prod">${s.nombre}</div>
+        <span class="bdg ${status.cls}">${status.label}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div class="stock-cat">${s.categoria}</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">${s.id}</div>
+      </div>
+      <div class="stock-nums">
+        <div class="stock-num-box">
+          <div class="stock-num-lbl">Stock</div>
+          <div class="stock-num-val" style="color:${barColor}">${s.stockTotal}</div>
+        </div>
+        <div class="stock-num-box">
+          <div class="stock-num-lbl">🌐 Online</div>
+          <div class="stock-num-val" style="color:var(--teal)">${s.vendidoOnline}</div>
+        </div>
+        <div class="stock-num-box">
+          <div class="stock-num-lbl">🏪 Física</div>
+          <div class="stock-num-val" style="color:var(--purple)">${s.vendidoFisico}</div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:5px">Nivel de stock actual</div>
+      <div class="stock-bar-wrap"><div class="stock-bar" style="width:${pctStock}%;background:${barColor}"></div></div>
+      <div class="stock-footer">
+        <div style="font-size:11px;color:var(--muted)">Mínimo: ${s.minimo} unid. · Precio: ${fmt(s.precio)}</div>
+        <button class="btn btn-outline btn-sm" onclick="openStockModal('${s.id}')" style="font-size:11px;padding:4px 10px">+ Ajustar</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function openStockModal(skuId=null){
+  const sku=skuId?stockData.find(s=>s.id===skuId):null;
+  document.getElementById("modal-title").textContent=sku?`Ajustar stock — ${sku.nombre}`:"Nuevo producto en inventario";
+  document.getElementById("modal-body").innerHTML=`
+    <div class="form-grid fg-2">
+      <div class="field"><label>Nombre del producto *</label><input id="sk-nombre" value="${sku?.nombre||""}" placeholder="Nombre"/></div>
+      <div class="field"><label>Categoría *</label>
+        <select id="sk-cat">${CATS.map(c=>`<option${sku?.categoria===c?" selected":""}>${c}</option>`).join("")}</select>
+      </div>
+      <div class="field"><label>Stock actual *</label><input id="sk-stock" type="number" value="${sku?.stockTotal||0}" min="0"/></div>
+      <div class="field"><label>Stock mínimo</label><input id="sk-min" type="number" value="${sku?.minimo||5}" min="0"/></div>
+      <div class="field"><label>Vendido online</label><input id="sk-online" type="number" value="${sku?.vendidoOnline||0}" min="0"/></div>
+      <div class="field"><label>Vendido físico</label><input id="sk-fisico" type="number" value="${sku?.vendidoFisico||0}" min="0"/></div>
+      <div class="field field-full"><label>Precio unitario (MXN)</label><input id="sk-precio" type="number" value="${sku?.precio||0}" min="0"/></div>
+    </div>`;
+  document.getElementById("modal-footer-content").innerHTML=`
+    <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-dark" onclick="guardarStock('${skuId||""}')">💾 Guardar</button>`;
+  document.getElementById("modal-overlay").classList.add("open");
+}
+
+function guardarStock(id){
+  const nombre=document.getElementById("sk-nombre").value.trim();
+  if(!nombre){toast("Ingresa el nombre del producto","⚠");return;}
+  const data={
+    nombre,
+    categoria:document.getElementById("sk-cat").value,
+    stockTotal:parseInt(document.getElementById("sk-stock").value)||0,
+    minimo:parseInt(document.getElementById("sk-min").value)||5,
+    vendidoOnline:parseInt(document.getElementById("sk-online").value)||0,
+    vendidoFisico:parseInt(document.getElementById("sk-fisico").value)||0,
+    precio:parseFloat(document.getElementById("sk-precio").value)||0,
+  };
+  if(id){
+    stockData=stockData.map(s=>s.id===id?{...s,...data}:s);
+    toast("Stock actualizado","✓");
+  }else{
+    stockData.push({id:`SKU-${String(stockData.length+1).padStart(3,"0")}`,...data});
+    toast("Producto agregado al inventario","✓");
+  }
+  closeModal();
+  renderStock();
+}
+
+// ══════════════════════════════════════════════════════
+// ANALYTICS
+// ══════════════════════════════════════════════════════
+function renderAnalytics(){
+  // Canal
+  const online=pedidos.filter(p=>p.canal==="En línea");
+  const fisica=pedidos.filter(p=>p.canal==="Física");
+  const totalIng=pedidos.reduce((s,p)=>s+p.precio*p.cantidad,0);
+  const onlineIng=online.reduce((s,p)=>s+p.precio*p.cantidad,0);
+  const fisicaIng=fisica.reduce((s,p)=>s+p.precio*p.cantidad,0);
+  document.getElementById("canal-chart").innerHTML=`
+    <div class="channel-row">
+      <div class="channel-dot" style="background:var(--teal)"></div>
+      <div class="channel-name">🌐 En línea</div>
+      <div class="channel-bar-wrap"><div class="channel-bar-fill" style="width:${Math.round(online.length/pedidos.length*100)}%;background:var(--teal)"></div></div>
+      <div class="channel-pct">${Math.round(online.length/pedidos.length*100)}%</div>
+    </div>
+    <div class="channel-row">
+      <div class="channel-dot" style="background:var(--purple)"></div>
+      <div class="channel-name">🏪 Física</div>
+      <div class="channel-bar-wrap"><div class="channel-bar-fill" style="width:${Math.round(fisica.length/pedidos.length*100)}%;background:var(--purple)"></div></div>
+      <div class="channel-pct">${Math.round(fisica.length/pedidos.length*100)}%</div>
+    </div>
+    <div style="margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div style="background:var(--teal-light);border-radius:10px;padding:14px;text-align:center">
+        <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--teal);margin-bottom:6px">Ingresos online</div>
+        <div style="font-size:20px;font-weight:800;font-family:var(--mono);color:var(--teal)">${fmtK(onlineIng)}</div>
+        <div style="font-size:11px;color:var(--teal);margin-top:3px">${Math.round(onlineIng/totalIng*100)}% del total</div>
+      </div>
+      <div style="background:var(--purple-light);border-radius:10px;padding:14px;text-align:center">
+        <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--purple);margin-bottom:6px">Ingresos físicos</div>
+        <div style="font-size:20px;font-weight:800;font-family:var(--mono);color:var(--purple)">${fmtK(fisicaIng)}</div>
+        <div style="font-size:11px;color:var(--purple);margin-top:3px">${Math.round(fisicaIng/totalIng*100)}% del total</div>
+      </div>
+    </div>`;
+
+  // Lugar
+  const lugColors={"Tienda Centro":"#1d4ed8","Tienda Norte":"#15803d","Tienda Sur":"#c2410c","E-commerce Web":"#0f766e","App Móvil":"#6d28d9"};
+  const lugarCounts={};
+  pedidos.forEach(p=>{lugarCounts[p.lugar]=(lugarCounts[p.lugar]||0)+1;});
+  const maxL=Math.max(...Object.values(lugarCounts));
+  document.getElementById("lugar-chart").innerHTML=Object.entries(lugarCounts)
+    .sort((a,b)=>b[1]-a[1])
+    .map(([l,n])=>`
+      <div class="channel-row">
+        <div class="channel-dot" style="background:${lugColors[l]||"#888"}"></div>
+        <div class="channel-name" style="font-size:12px">📍 ${l}</div>
+        <div class="channel-bar-wrap"><div class="channel-bar-fill" style="width:${Math.round(n/maxL*100)}%;background:${lugColors[l]||"#888"}"></div></div>
+        <div class="channel-pct">${n}</div>
+      </div>`).join("");
+
+  // Por categoría (barras)
+  const catColors={Electrónica:"#1d4ed8",Electrodomésticos:"#15803d",Cómputo:"#c2410c",Accesorios:"#6d28d9",Telefonía:"#0f766e"};
+  const catIng={};
+  pedidos.forEach(p=>{catIng[p.categoria]=(catIng[p.categoria]||0)+p.precio*p.cantidad;});
+  const maxC=Math.max(...Object.values(catIng));
+  document.getElementById("cat-chart-sub").textContent=`Total: ${fmtK(Object.values(catIng).reduce((a,b)=>a+b,0))}`;
+  document.getElementById("cat-chart").innerHTML=Object.entries(catIng)
+    .sort((a,b)=>b[1]-a[1])
+    .map(([c,v])=>`
+      <div class="bc-col">
+        <div class="bc-bars">
+          <div class="bc-bar" style="height:${Math.round(v/maxC*100)}%;background:${catColors[c]||"#888"}" title="${fmt(v)}"></div>
+        </div>
+        <div class="bc-lbl" style="font-size:9px;text-align:center">${c.split(" ")[0]}</div>
+      </div>`).join("");
+
+  // Por estado
+  const estadoCounts={};
+  pedidos.forEach(p=>{estadoCounts[p.estado]=(estadoCounts[p.estado]||0)+1;});
+  const estColors={Pendiente:"#6b7a99",Procesando:"#a16207","En tránsito":"#1d4ed8",Entregado:"#15803d",Cancelado:"#b91c1c"};
+  const maxE=Math.max(...Object.values(estadoCounts));
+  document.getElementById("estado-chart").innerHTML=Object.entries(estadoCounts)
+    .sort((a,b)=>b[1]-a[1])
+    .map(([e,n])=>`
+      <div class="channel-row">
+        <div class="channel-dot" style="background:${estColors[e]}"></div>
+        <div class="channel-name">${e}</div>
+        <div class="channel-bar-wrap"><div class="channel-bar-fill" style="width:${Math.round(n/maxE*100)}%;background:${estColors[e]}"></div></div>
+        <div class="channel-pct">${n}</div>
+      </div>`).join("");
+}
+
+// ══════════════════════════════════════════════════════
+// EXPORT CSV
+// ══════════════════════════════════════════════════════
+function exportCSV(){
+  const data=getFiltered();
+  const headers=["ID","Cliente","Producto","Categoría","Cantidad","Precio","Total","Canal","Lugar","Estado","Fecha"];
+  const rows=data.map(p=>[p.id,p.cliente,p.producto,p.categoria,p.cantidad,p.precio,p.precio*p.cantidad,p.canal,p.lugar,p.estado,p.fecha]);
+  const csv=[headers,...rows].map(r=>r.join(",")).join("\n");
+  const a=document.createElement("a");
+  a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);
+  a.download=`pedidos_${new Date().toISOString().split("T")[0]}.csv`;
+  a.click();
+  toast("Exportación completada","⬇");
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+document.getElementById("top-date").textContent=new Date().toLocaleDateString("es-MX",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
+renderPedidos();
+</script>
+</body>
+</html>
